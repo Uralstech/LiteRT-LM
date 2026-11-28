@@ -820,6 +820,18 @@ LiteRtLmStatusCode litert_omni_asr_engine_settings_set_hint_kernel_batch_size(
   return kLiteRtLmStatusOk;
 }
 
+LiteRtLmStatusCode litert_omni_asr_engine_settings_set_language(
+    LiteRtOmniAsrEngineSettings* settings, const char* language) {
+  LITERT_LM_C_RETURN_IF_NULL(settings);
+  LITERT_LM_C_RETURN_IF_NULL(language);
+  if (settings->settings.model_name != "whisper-tiny") {
+    return ReturnError(absl::StatusCode::kInvalidArgument,
+                       "Language setting is only supported for Whisper ASR.");
+  }
+  settings->settings.language = language;
+  return kLiteRtLmStatusOk;
+}
+
 LiteRtLmStatusCode litert_omni_asr_engine_settings_set_overlap_ratio(
     LiteRtOmniAsrEngineSettings* settings, float overlap_ratio) {
   LITERT_LM_C_RETURN_IF_NULL(settings);
@@ -843,6 +855,9 @@ LiteRtLmStatusCode litert_omni_asr_engine_create(
 
   litert::lm::proto::Speech2TextSessionConfig session_config;
   session_config.set_overlap_ratio(settings->settings.overlap_ratio);
+  if (!settings->settings.language.empty()) {
+    session_config.set_language(settings->settings.language);
+  }
   auto engine = OmniEngine::Create(settings->settings.model_name,
                                    ToOmniSettings(settings->settings),
                                    &session_config);

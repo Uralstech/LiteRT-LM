@@ -195,6 +195,12 @@ litert_omni_asr_engine_settings_set_gpu_context_low_priority(
 LITERT_LM_C_API_EXPORT LiteRtLmStatusCode
 litert_omni_asr_engine_settings_set_hint_kernel_batch_size(
     LiteRtOmniAsrEngineSettings* settings, int batch_size);
+// Sets Whisper's language token using a BCP-47 tag or Whisper language code
+// (for example, "en-US" or "fr"). An empty string restores the default.
+// This setting is supported only for Whisper ASR models.
+LITERT_LM_C_API_EXPORT LiteRtLmStatusCode
+litert_omni_asr_engine_settings_set_language(
+    LiteRtOmniAsrEngineSettings* settings, const char* language);
 LITERT_LM_C_API_EXPORT LiteRtLmStatusCode
 litert_omni_asr_engine_settings_set_overlap_ratio(
     LiteRtOmniAsrEngineSettings* settings, float overlap_ratio);

@@ -791,6 +791,7 @@ cc_library(
         "//runtime/components:model_resources",
         "//runtime/proto:speech2text_metadata_cc_proto",
         "//runtime/proto:speech2text_model_type_cc_proto",
+        "//runtime/proto:speech2text_session_config_cc_proto",
         "//support/tokenizer",
     ],
     alwayslink = 1,

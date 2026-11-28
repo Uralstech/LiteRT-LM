@@ -14,6 +14,7 @@
 
 #include <iterator>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -23,6 +24,7 @@
 #include "absl/status/status.h"  // from @com_google_absl
 #include "absl/status/status_macros.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
+#include "absl/strings/ascii.h"  // from @com_google_absl
 #include "absl/strings/str_cat.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
 #include "litert/cc/litert_compiled_model.h"  // from @litert
@@ -40,6 +42,7 @@
 #include "runtime/components/model_resources.h"
 #include "runtime/proto/speech2text_metadata.pb.h"
 #include "runtime/proto/speech2text_model_type.pb.h"
+#include "runtime/proto/speech2text_session_config.pb.h"
 #include "support/tokenizer/tokenizer.h"
 
 namespace litert::omni::asr {
@@ -55,8 +58,10 @@ constexpr absl::string_view kModelNames[] = {
 // Resolves configs and instantiates encoder, decoder, and sessions on demand.
 class WhisperSessionFactory : public AsrSessionFactory {
  public:
-  static lm::proto::Speech2TextMetadata ResolveMetadata(
-      const MessageLite* absl_nullable metadata) {
+  static absl::StatusOr<lm::proto::Speech2TextMetadata> ResolveMetadata(
+      const MessageLite* absl_nullable metadata,
+      const MessageLite* absl_nullable session_config,
+      ::litert::support::Tokenizer& tokenizer) {
     lm::proto::Speech2TextMetadata resolved;
     if (metadata != nullptr) {
       resolved.CheckTypeAndMergeFrom(*metadata);
@@ -74,6 +79,33 @@ class WhisperSessionFactory : public AsrSessionFactory {
     }
     if (!resolved.has_decode_stop_token_id()) {
       resolved.set_decode_stop_token_id(50257);
+    }
+    if (session_config != nullptr) {
+      lm::proto::Speech2TextSessionConfig resolved_session_config;
+      resolved_session_config.CheckTypeAndMergeFrom(*session_config);
+      if (resolved_session_config.has_language() &&
+          !resolved_session_config.language().empty()) {
+        std::string language = resolved_session_config.language();
+        const size_t subtag_end = language.find_first_of("-_");
+        if (subtag_end != std::string::npos) {
+          language.resize(subtag_end);
+        }
+        language = absl::AsciiStrToLower(language);
+        if (language.empty()) {
+          return absl::InvalidArgumentError(
+              "Whisper language must contain a language code.");
+        }
+        ABSL_ASSIGN_OR_RETURN(
+            int language_token_id,
+            tokenizer.TokenToId(absl::StrCat("<|", language, "|>")));
+        if (resolved.decode_start_token_ids_size() < 2) {
+          return absl::InvalidArgumentError(
+              "Whisper decode_start_token_ids must contain a language token.");
+        }
+        // Whisper's decoder prefix is <|startoftranscript|>, <|language|>,
+        // <|transcribe|>, <|notimestamps|>.
+        resolved.set_decode_start_token_ids(1, language_token_id);
+      }
     }
     auto* mel = resolved.mutable_log_mel_spectrogram_config();
     if (!mel->has_n_fft()) mel->set_n_fft(400);
@@ -144,8 +176,10 @@ absl::StatusOr<std::unique_ptr<OmniSessionFactory>> GetWhisperSessionFactory(
   ABSL_ASSIGN_OR_RETURN(
       auto tokenizer,
       CreateTokenizer(lm_resources.get(), settings.tokenizer_path));
-  lm::proto::Speech2TextMetadata resolved_metadata =
-      WhisperSessionFactory::ResolveMetadata(metadata);
+  ABSL_ASSIGN_OR_RETURN(
+      lm::proto::Speech2TextMetadata resolved_metadata,
+      WhisperSessionFactory::ResolveMetadata(metadata, session_config,
+                                             *tokenizer));
   return std::make_unique<WhisperSessionFactory>(
       settings, session_config, &resolved_metadata, std::move(env),
       std::move(lm_resources), std::move(tokenizer), std::move(compiled_model));
