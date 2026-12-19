@@ -94,6 +94,31 @@ namespace litert::omni {
 
 namespace {
 
+void ApplyGpuExecutorSettings(const ModelOptions& options,
+                              lm::ExecutorSettingsBase& executor_settings) {
+  executor_settings.SetGpuContextLowPriority(
+      options.gpu_context_low_priority);
+  executor_settings.SetHintKernelBatchSize(options.hint_kernel_batch_size);
+}
+
+void ApplyGpuAdvancedSettings(const ModelOptions& options,
+                              lm::LlmExecutorSettings& executor_settings) {
+  if (!options.gpu_context_low_priority &&
+      options.hint_kernel_batch_size <= 0) {
+    return;
+  }
+  lm::AdvancedSettings advanced_settings =
+      executor_settings.GetAdvancedSettings().value_or(lm::AdvancedSettings());
+  if (options.gpu_context_low_priority) {
+    advanced_settings.gpu_context_low_priority = true;
+  }
+  if (options.hint_kernel_batch_size > 0) {
+    advanced_settings.hint_kernel_batch_size =
+        options.hint_kernel_batch_size;
+  }
+  executor_settings.SetAdvancedSettings(advanced_settings);
+}
+
 class TfLiteModelResources : public lm::ModelResources {
  public:
   using lm::ModelResources::HasTFLiteModel;
@@ -321,6 +346,8 @@ ModelOptions ToLmModelOptions(const OmniEngine::Settings& settings) {
   ModelOptions lm_options;
   lm_options.backend = ToLmBackend(settings.backend);
   lm_options.num_threads = settings.num_threads > 0 ? settings.num_threads : 4;
+  lm_options.gpu_context_low_priority = settings.gpu_context_low_priority;
+  lm_options.hint_kernel_batch_size = settings.hint_kernel_batch_size;
   lm_options.cache_dir = settings.cache_dir.empty() ? std::string(kNoCacheDir)
                                                     : settings.cache_dir;
   lm_options.litert_dispatch_lib_dir = settings.litert_dispatch_lib_dir;
@@ -500,6 +527,13 @@ absl::StatusOr<Options> CreateCompilationOptions(const ModelOptions& options,
     gpu_compilation_options.EnableConstantTensorSharing(true);
     gpu_compilation_options.SetMadviseOriginalSharedTensors(true);
     gpu_compilation_options.SetConvertWeightsOnGpu(true);
+    if (options.gpu_context_low_priority) {
+      gpu_compilation_options.SetPriority(GpuOptions::Priority::kLow);
+    }
+    if (options.hint_kernel_batch_size > 0) {
+      gpu_compilation_options.SetKernelBatchSize(
+          options.hint_kernel_batch_size);
+    }
     gpu_compilation_options.SetHintFullyDelegatedToSingleDelegate(true);
     LrtSetGpuOptionsUseIrModel(gpu_compilation_options.Get(), false);
     for (const auto& pattern : options.external_tensor_patterns) {
@@ -649,6 +683,8 @@ absl::StatusOr<std::unique_ptr<LiteRtLmRunner>> CreateLmRunner(
     executor_settings.SetActivationDataType(
         ResolveGpuActivationDataType(options));
   }
+  ApplyGpuExecutorSettings(options, executor_settings);
+  ApplyGpuAdvancedSettings(options, executor_settings);
   if (!options.cache_dir.empty()) {
     executor_settings.SetCacheDir(options.cache_dir);
   }
@@ -693,6 +729,18 @@ absl::StatusOr<std::unique_ptr<LiteRtLmEngineRunner>> CreateLmEngineRunner(
       engine_settings.GetMutableAudioExecutorSettings()->SetActivationDataType(
           activation_type);
     }
+  }
+  ApplyGpuExecutorSettings(
+      options, engine_settings.GetMutableMainExecutorSettings());
+  ApplyGpuAdvancedSettings(
+      options, engine_settings.GetMutableMainExecutorSettings());
+  if (engine_settings.GetMutableVisionExecutorSettings().has_value()) {
+    ApplyGpuExecutorSettings(
+        options, *engine_settings.GetMutableVisionExecutorSettings());
+  }
+  if (engine_settings.GetMutableAudioExecutorSettings().has_value()) {
+    ApplyGpuExecutorSettings(
+        options, *engine_settings.GetMutableAudioExecutorSettings());
   }
   if (!options.cache_dir.empty()) {
     engine_settings.GetMutableMainExecutorSettings().SetCacheDir(
@@ -1010,7 +1058,8 @@ absl::StatusOr<size_t> ResolveSignatureArgInputIndex(
 ModelOptions MakeModelOptions(
     absl::string_view model_dir, absl::string_view cache_dir,
     lm::Backend backend, int num_threads, bool force_fp32_on_gpu,
-    std::optional<GpuOptions::Precision> gpu_precision) {
+    std::optional<GpuOptions::Precision> gpu_precision,
+    bool gpu_context_low_priority, int hint_kernel_batch_size) {
   ModelOptions options;
   options.model_dir = std::string(model_dir);
   options.cache_dir = std::string(cache_dir);
@@ -1018,6 +1067,8 @@ ModelOptions MakeModelOptions(
   options.num_threads = num_threads;
   options.force_fp32_on_gpu = force_fp32_on_gpu;
   options.gpu_precision = gpu_precision;
+  options.gpu_context_low_priority = gpu_context_low_priority;
+  options.hint_kernel_batch_size = hint_kernel_batch_size;
   return options;
 }
 

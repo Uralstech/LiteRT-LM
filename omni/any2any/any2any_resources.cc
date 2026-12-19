@@ -223,6 +223,9 @@ CreateBackboneLmRunner(
                         lm::LlmExecutorSettings::CreateDefault(
                             std::move(*model_assets), options.backend,
                             /*sampler_backend=*/lm::Backend::CPU));
+  executor_settings.SetGpuContextLowPriority(
+      options.gpu_context_low_priority);
+  executor_settings.SetHintKernelBatchSize(options.hint_kernel_batch_size);
   if (options.backend == lm::Backend::CPU && options.num_threads > 0) {
     lm::CpuConfig cpu_config;
     cpu_config.number_of_threads = options.num_threads;
@@ -230,6 +233,19 @@ CreateBackboneLmRunner(
   } else if (options.backend == lm::Backend::GPU) {
     executor_settings.SetActivationDataType(
         ResolveGpuActivationDataType(options));
+  }
+  if (options.gpu_context_low_priority || options.hint_kernel_batch_size > 0) {
+    lm::AdvancedSettings advanced_settings =
+        executor_settings.GetAdvancedSettings().value_or(
+            lm::AdvancedSettings());
+    if (options.gpu_context_low_priority) {
+      advanced_settings.gpu_context_low_priority = true;
+    }
+    if (options.hint_kernel_batch_size > 0) {
+      advanced_settings.hint_kernel_batch_size =
+          options.hint_kernel_batch_size;
+    }
+    executor_settings.SetAdvancedSettings(advanced_settings);
   }
   if (!options.cache_dir.empty()) {
     executor_settings.SetCacheDir(options.cache_dir);
@@ -294,13 +310,16 @@ absl::StatusOr<ModelResources> CreateAny2AnyResources(
                        options.force_fp32_on_gpu);
   const ModelOptions vision_options = MakeModelOptions(
       model_path, cache_dir, options.vision_backend.value_or(backend),
-      num_threads, options.force_fp32_on_gpu, options.vision_gpu_precision);
+      num_threads, options.force_fp32_on_gpu, options.vision_gpu_precision,
+      options.gpu_context_low_priority, options.hint_kernel_batch_size);
   const ModelOptions audio_enc_options = MakeModelOptions(
       model_path, cache_dir, options.audio_encoder_backend.value_or(backend),
-      num_threads, options.force_fp32_on_gpu, options.audio_gpu_precision);
+      num_threads, options.force_fp32_on_gpu, options.audio_gpu_precision,
+      options.gpu_context_low_priority, options.hint_kernel_batch_size);
   const ModelOptions llm_options = MakeModelOptions(
       model_path, cache_dir, options.llm_backend.value_or(backend), num_threads,
-      options.force_fp32_on_gpu, options.llm_gpu_precision);
+      options.force_fp32_on_gpu, options.llm_gpu_precision,
+      options.gpu_context_low_priority, options.hint_kernel_batch_size);
 
   auto compile_and_add =
       [&](lm::proto::Any2AnyMetadata::TfLiteModelType section_type,
@@ -335,10 +354,12 @@ absl::StatusOr<ModelResources> CreateAny2AnyResources(
   if (options.generate_audio) {
     const ModelOptions tts_options = MakeModelOptions(
         model_path, cache_dir, options.tts_backend.value_or(lm::Backend::CPU),
-        num_threads, options.force_fp32_on_gpu, options.tts_gpu_precision);
+        num_threads, options.force_fp32_on_gpu, options.tts_gpu_precision,
+        options.gpu_context_low_priority, options.hint_kernel_batch_size);
     const ModelOptions vocoder_options = MakeModelOptions(
         model_path, cache_dir, options.vocoder_backend.value_or(backend),
-        num_threads, options.force_fp32_on_gpu, options.vocoder_gpu_precision);
+        num_threads, options.force_fp32_on_gpu, options.vocoder_gpu_precision,
+        options.gpu_context_low_priority, options.hint_kernel_batch_size);
     ABSL_RETURN_IF_ERROR(
         compile_and_add(lm::proto::Any2AnyMetadata::TF_LITE_TTS_PROJECTOR,
                         "tts_projector", tts_options, /*required=*/true));

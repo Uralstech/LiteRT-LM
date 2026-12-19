@@ -206,6 +206,9 @@ absl::StatusOr<std::unique_ptr<LiteRtLmRunner>> CreateTalkerLmRunner(
                         lm::LlmExecutorSettings::CreateDefault(
                             std::move(*model_assets), options.backend,
                             /*sampler_backend=*/lm::Backend::CPU));
+  executor_settings.SetGpuContextLowPriority(
+      options.gpu_context_low_priority);
+  executor_settings.SetHintKernelBatchSize(options.hint_kernel_batch_size);
   if (options.backend == lm::Backend::CPU && options.num_threads > 0) {
     lm::CpuConfig cpu_config;
     cpu_config.number_of_threads = options.num_threads;
@@ -214,6 +217,19 @@ absl::StatusOr<std::unique_ptr<LiteRtLmRunner>> CreateTalkerLmRunner(
   if (options.backend == lm::Backend::GPU) {
     executor_settings.SetActivationDataType(
         ResolveGpuActivationDataType(options));
+  }
+  if (options.gpu_context_low_priority || options.hint_kernel_batch_size > 0) {
+    lm::AdvancedSettings advanced_settings =
+        executor_settings.GetAdvancedSettings().value_or(
+            lm::AdvancedSettings());
+    if (options.gpu_context_low_priority) {
+      advanced_settings.gpu_context_low_priority = true;
+    }
+    if (options.hint_kernel_batch_size > 0) {
+      advanced_settings.hint_kernel_batch_size =
+          options.hint_kernel_batch_size;
+    }
+    executor_settings.SetAdvancedSettings(advanced_settings);
   }
   if (!options.cache_dir.empty()) {
     executor_settings.SetCacheDir(options.cache_dir);
@@ -242,6 +258,8 @@ absl::Status InitQwen3TtsResources(const Qwen3TtsModelConfig& config,
   model_options.num_threads = num_threads;
   model_options.force_fp32_on_gpu = config.force_fp32_on_gpu;
   model_options.gpu_precision = config.gpu_precision;
+  model_options.gpu_context_low_priority = config.gpu_context_low_priority;
+  model_options.hint_kernel_batch_size = config.hint_kernel_batch_size;
 
   // Only the 28-layer Talker LM runs on GPU when backend == GPU.
   // Embedding lookup tables, the single-shot text projection MLP, the 16-step

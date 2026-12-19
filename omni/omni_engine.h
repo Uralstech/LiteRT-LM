@@ -61,6 +61,10 @@ struct OmniEngineSettings {
   //     otherwise model creation fails with `PermissionDeniedError`.
   std::string cache_dir;
   int num_threads = 4;
+  // Requests low GPU scheduling priority for compiled GPU executors.
+  bool gpu_context_low_priority = false;
+  // GPU kernel batch-size hint. Zero uses the runtime default.
+  int hint_kernel_batch_size = 0;
   // Deprecated: use `gpu_precision` instead.
   // TODO(b/568027544): Remove once external callers migrate.
   ABSL_DEPRECATED("Use gpu_precision instead.")

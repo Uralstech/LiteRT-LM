@@ -451,6 +451,15 @@ class ExecutorSettingsBase {
     activation_data_type_ = activation_data_type;
     fp16_fp32_accum_ = false;
   }
+  // GPU scheduling APIs. They are ignored by backends other than GPU.
+  bool GetGpuContextLowPriority() const { return gpu_context_low_priority_; }
+  void SetGpuContextLowPriority(bool low_priority) {
+    gpu_context_low_priority_ = low_priority;
+  }
+  int GetHintKernelBatchSize() const { return hint_kernel_batch_size_; }
+  void SetHintKernelBatchSize(int batch_size) {
+    hint_kernel_batch_size_ = batch_size;
+  }
   // Applies a preferred activation type (see GetActivationDataTypeFromString,
   // plus "fp16_fp32_accum"), unless an activation data type is already set.
   // "fp32_fp16" sets FLOAT32 and enables mixed precision. "fp16_fp32_accum"
@@ -638,6 +647,11 @@ class ExecutorSettingsBase {
   // this field will override the default activation data type, for example,
   // OpenCL backend only support fp32 on Linux.
   std::optional<ActivationDataType> activation_data_type_;
+
+  // Requests a lower scheduling priority for GPU compilation and execution.
+  bool gpu_context_low_priority_ = false;
+  // GPU kernel batch-size hint. Zero leaves the choice to the runtime.
+  int hint_kernel_batch_size_ = 0;
 
   // Optional setting to enable mixed precision. If true, it will override
   // activation data type to FP32 which underlying for mix precision.

@@ -88,6 +88,8 @@ inline constexpr int kVocoderOutputSamples =
 
 // Model-specific configuration settings for MiniCPM-o 4.5 Any2Any.
 struct MiniCpmOModelConfig {
+  bool gpu_context_low_priority = false;
+  int hint_kernel_batch_size = 0;
   // Hidden state dimension of the Qwen3-8B LLM backbone.
   int llm_hidden_size = minicpm_o::kLlmHiddenSize;
   // Vocabulary size of the Qwen3-8B LLM backbone.

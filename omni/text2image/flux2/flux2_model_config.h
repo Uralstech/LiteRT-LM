@@ -78,6 +78,8 @@ struct Flux2ModelConfig {
   std::optional<GpuOptions::Precision> textenc_gpu_precision;
   std::optional<GpuOptions::Precision> dit_gpu_precision;
   std::optional<GpuOptions::Precision> vae_gpu_precision;
+  bool gpu_context_low_priority = false;
+  int hint_kernel_batch_size = 0;
 
   // Per-packed-channel BatchNorm affine parameters (128 elements each) applied
   // before 2x2 unpatchify and VAE decoding.

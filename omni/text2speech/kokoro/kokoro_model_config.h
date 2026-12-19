@@ -45,6 +45,8 @@ struct KokoroModelConfig {
   // Optional explicit GPU precision override. When set, takes precedence over
   // `force_fp32_on_gpu`.
   std::optional<::litert::GpuOptions::Precision> gpu_precision;
+  bool gpu_context_low_priority = false;
+  int hint_kernel_batch_size = 0;
   // Model filenames under model directory.
   std::string acoustic_file = "kokoro_acoustic.tflite";
   std::string vocoder_file = "kokoro_vocoder.tflite";

@@ -89,6 +89,8 @@ absl::StatusOr<Flux2ModelConfig> ResolveFlux2KleinConfig(
     const lm::proto::Text2ImageMetadata& resolved_metadata,
     const OmniEngine::Settings& settings) {
   Flux2ModelConfig config;
+  config.gpu_context_low_priority = settings.gpu_context_low_priority;
+  config.hint_kernel_batch_size = settings.hint_kernel_batch_size;
   config.is_klein = true;
   // Precedence: CLI flag > `EffectiveGpuPrecision(settings)` > merged
   // metadata proto > model default (textenc=fp16, vae=fp16, dit=fp32).

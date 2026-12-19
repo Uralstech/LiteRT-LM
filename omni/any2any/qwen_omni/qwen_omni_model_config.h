@@ -98,6 +98,8 @@ inline constexpr int kVocoderSamplesPerToken = 480;
 // Model-specific configuration settings for Qwen2.5-Omni-3B (Thinker-Talker +
 // Token2Wav) Any-to-Any multimodal models.
 struct QwenOmniModelConfig {
+  bool gpu_context_low_priority = false;
+  int hint_kernel_batch_size = 0;
   // Thinker LLM backbone dimensions:
   int llm_hidden_size = qwen_omni::kLlmHiddenSize;
   int llm_vocab_size = qwen_omni::kLlmVocabSize;

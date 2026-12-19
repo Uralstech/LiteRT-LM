@@ -145,6 +145,8 @@ struct Any2AnyResourceOptions {
   std::optional<GpuOptions::Precision> audio_gpu_precision;
   std::optional<GpuOptions::Precision> tts_gpu_precision;
   std::optional<GpuOptions::Precision> vocoder_gpu_precision;
+  bool gpu_context_low_priority = false;
+  int hint_kernel_batch_size = 0;
 };
 
 // Creates a `LiteRtLmRunner` for the Any2Any LLM backbone section from

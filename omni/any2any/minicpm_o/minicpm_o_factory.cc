@@ -114,6 +114,8 @@ absl::StatusOr<Any2AnyResourceOptions> BuildMiniCpmOResourceOptions(
       .vocoder_gpu_precision = ResolveGpuPrecision(
           config.vocoder_gpu_precision, /*default_override=*/std::nullopt,
           config.force_fp32_on_gpu, GpuOptions::Precision::kFp32),
+      .gpu_context_low_priority = config.gpu_context_low_priority,
+      .hint_kernel_batch_size = config.hint_kernel_batch_size,
   };
 }
 

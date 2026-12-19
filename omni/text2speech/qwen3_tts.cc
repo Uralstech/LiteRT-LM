@@ -170,6 +170,8 @@ absl::StatusOr<std::unique_ptr<OmniSessionFactory>> GetQwen3TtsSessionFactory(
   }
   lm::proto::Text2SpeechMetadata resolved_metadata = ResolveMetadata(metadata);
   Qwen3TtsModelConfig config;
+  config.gpu_context_low_priority = settings.gpu_context_low_priority;
+  config.hint_kernel_batch_size = settings.hint_kernel_batch_size;
   config.gpu_precision = EffectiveGpuPrecision(settings);
   PopulateQwen3TtsConfigFromProto(
       resolved_metadata.tts_model_type().qwen3_tts(), config);

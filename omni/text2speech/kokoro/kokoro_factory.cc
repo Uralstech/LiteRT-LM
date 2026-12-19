@@ -108,10 +108,14 @@ absl::Status InitKokoroResources(KokoroModelConfig& config,
 
   ModelOptions acoustic_options =
       MakeModelOptions(model_folder, cache_dir, acoustic_backend, num_threads,
-                       config.force_fp32_on_gpu, config.gpu_precision);
+                       config.force_fp32_on_gpu, config.gpu_precision,
+                       config.gpu_context_low_priority,
+                       config.hint_kernel_batch_size);
   ModelOptions vocoder_options =
       MakeModelOptions(model_folder, cache_dir, vocoder_backend, num_threads,
-                       config.force_fp32_on_gpu, config.gpu_precision);
+                       config.force_fp32_on_gpu, config.gpu_precision,
+                       config.gpu_context_low_priority,
+                       config.hint_kernel_batch_size);
 
   if (!resources.HasLmModelResources() && !model_folder.empty()) {
     const std::string litertlm_path =

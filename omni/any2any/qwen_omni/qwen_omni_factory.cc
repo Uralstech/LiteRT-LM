@@ -109,6 +109,8 @@ absl::StatusOr<Any2AnyResourceOptions> BuildQwenOmniResourceOptions(
       .audio_gpu_precision = config.audio_gpu_precision,
       .tts_gpu_precision = config.tts_gpu_precision,
       .vocoder_gpu_precision = config.vocoder_gpu_precision,
+      .gpu_context_low_priority = config.gpu_context_low_priority,
+      .hint_kernel_batch_size = config.hint_kernel_batch_size,
   };
 }
 

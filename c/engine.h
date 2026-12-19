@@ -47,7 +47,7 @@
 //
 // Added in version 1.0.0.
 #define LITERT_LM_C_API_VERSION_MAJOR 1
-#define LITERT_LM_C_API_VERSION_MINOR 2
+#define LITERT_LM_C_API_VERSION_MINOR 3
 #define LITERT_LM_C_API_VERSION_PATCH 0
 
 #ifdef __cplusplus
@@ -1322,6 +1322,19 @@ LiteRtLmStatusCode litert_lm_engine_settings_set_supported_audio_lora_ranks(
 LITERT_LM_C_API_EXPORT
 LiteRtLmStatusCode litert_lm_engine_settings_set_gpu_enable_metal_residency_set(
     LiteRtLmEngineSettings* settings, bool enable_metal_residency_set);
+
+// Requests low GPU scheduling priority for the configured main, vision, and
+// audio executors. The request is applied when an executor uses GPU.
+LITERT_LM_C_API_EXPORT
+LiteRtLmStatusCode litert_lm_engine_settings_set_gpu_context_low_priority(
+    LiteRtLmEngineSettings* settings, bool low_priority);
+
+// Sets the GPU kernel batch-size hint for the configured main, vision, and
+// audio executors. Zero leaves the choice to the runtime. Negative values
+// return InvalidArgument.
+LITERT_LM_C_API_EXPORT
+LiteRtLmStatusCode litert_lm_engine_settings_set_hint_kernel_batch_size(
+    LiteRtLmEngineSettings* settings, int hint_kernel_batch_size);
 
 // Creates a LiteRT LM Engine from the given settings.
 //

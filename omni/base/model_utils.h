@@ -88,6 +88,10 @@ struct ModelOptions {
   lm::Backend backend = lm::Backend::CPU;
   // Number of threads for CPU execution.
   int num_threads = 4;
+  // Requests low GPU scheduling priority for compiled GPU executors.
+  bool gpu_context_low_priority = false;
+  // GPU kernel batch-size hint. Zero uses the runtime default.
+  int hint_kernel_batch_size = 0;
   // Deprecated: prefer `gpu_precision`.
   // If true, forces FP32 precision on GPU instead of FP16.
   bool force_fp32_on_gpu = false;
@@ -447,7 +451,8 @@ absl::StatusOr<size_t> ResolveSignatureArgInputIndex(
 ModelOptions MakeModelOptions(
     absl::string_view model_dir, absl::string_view cache_dir,
     lm::Backend backend, int num_threads, bool force_fp32_on_gpu = false,
-    std::optional<GpuOptions::Precision> gpu_precision = std::nullopt);
+    std::optional<GpuOptions::Precision> gpu_precision = std::nullopt,
+    bool gpu_context_low_priority = false, int hint_kernel_batch_size = 0);
 
 // Returns `existing_resources` if non-null, otherwise locates `.litertlm` in
 // `model_path` and opens shared `lm::ModelResources`.

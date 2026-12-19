@@ -88,6 +88,8 @@ absl::StatusOr<QwenOmniModelConfig> ResolveQwenOmniConfig(
     const lm::proto::Any2AnyMetadata& resolved_metadata,
     const OmniEngine::Settings& settings) {
   QwenOmniModelConfig config;
+  config.gpu_context_low_priority = settings.gpu_context_low_priority;
+  config.hint_kernel_batch_size = settings.hint_kernel_batch_size;
   // Precedence: CLI flag > `EffectiveGpuPrecision(settings)` > embedded
   // metadata > model default.
   ABSL_RETURN_IF_ERROR(

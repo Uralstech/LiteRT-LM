@@ -414,13 +414,19 @@ absl::Status InitFlux2Resources(Flux2ModelConfig& config,
 
   ModelOptions textenc_options =
       MakeModelOptions(model_folder, cache_dir, textenc_backend, num_threads,
-                       /*force_fp32_on_gpu=*/false, precisions.textenc);
+                       /*force_fp32_on_gpu=*/false, precisions.textenc,
+                       config.gpu_context_low_priority,
+                       config.hint_kernel_batch_size);
   ModelOptions dit_options =
       MakeModelOptions(model_folder, cache_dir, dit_backend, num_threads,
-                       /*force_fp32_on_gpu=*/false, precisions.dit);
+                       /*force_fp32_on_gpu=*/false, precisions.dit,
+                       config.gpu_context_low_priority,
+                       config.hint_kernel_batch_size);
   ModelOptions vae_options =
       MakeModelOptions(model_folder, cache_dir, vae_backend, num_threads,
-                       /*force_fp32_on_gpu=*/false, precisions.vae);
+                       /*force_fp32_on_gpu=*/false, precisions.vae,
+                       config.gpu_context_low_priority,
+                       config.hint_kernel_batch_size);
 
   if (config.is_klein) {
     ABSL_RETURN_IF_ERROR(

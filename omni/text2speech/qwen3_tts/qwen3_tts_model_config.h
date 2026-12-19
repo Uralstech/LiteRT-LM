@@ -38,6 +38,8 @@ struct Qwen3TtsModelConfig {
   // Optional explicit GPU precision override. When set, takes precedence over
   // `force_fp32_on_gpu`.
   std::optional<::litert::GpuOptions::Precision> gpu_precision;
+  bool gpu_context_low_priority = false;
+  int hint_kernel_batch_size = 0;
   std::optional<uint64_t> seed = 1;
 
   std::string talker_file = "talker_int4.tflite";

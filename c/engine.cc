@@ -1029,6 +1029,61 @@ LiteRtLmStatusCode litert_lm_engine_settings_set_gpu_enable_metal_residency_set(
   return kLiteRtLmStatusOk;
 }
 
+LiteRtLmStatusCode litert_lm_engine_settings_set_gpu_context_low_priority(
+    LiteRtLmEngineSettings* settings, bool low_priority) {
+  if (!IsValidEngineSettings(settings)) {
+    return kLiteRtLmStatusInvalidArgument;
+  }
+  auto advanced_settings = settings->settings->GetMainExecutorSettings()
+                               .GetAdvancedSettings()
+                               .value_or(litert::lm::AdvancedSettings());
+  advanced_settings.gpu_context_low_priority = low_priority;
+  auto& main_settings = settings->settings->GetMutableMainExecutorSettings();
+  main_settings.SetGpuContextLowPriority(low_priority);
+  main_settings.SetAdvancedSettings(advanced_settings);
+  auto& vision_settings =
+      settings->settings->GetMutableVisionExecutorSettings();
+  if (vision_settings.has_value()) {
+    vision_settings->SetGpuContextLowPriority(low_priority);
+  }
+  auto& audio_settings =
+      settings->settings->GetMutableAudioExecutorSettings();
+  if (audio_settings.has_value()) {
+    audio_settings->SetGpuContextLowPriority(low_priority);
+  }
+  return kLiteRtLmStatusOk;
+}
+
+LiteRtLmStatusCode litert_lm_engine_settings_set_hint_kernel_batch_size(
+    LiteRtLmEngineSettings* settings, int hint_kernel_batch_size) {
+  if (!IsValidEngineSettings(settings)) {
+    return kLiteRtLmStatusInvalidArgument;
+  }
+  if (hint_kernel_batch_size < 0) {
+    return litert::lm::c::ReturnError(
+        absl::StatusCode::kInvalidArgument,
+        "GPU hint kernel batch size must be non-negative.");
+  }
+  auto advanced_settings = settings->settings->GetMainExecutorSettings()
+                               .GetAdvancedSettings()
+                               .value_or(litert::lm::AdvancedSettings());
+  advanced_settings.hint_kernel_batch_size = hint_kernel_batch_size;
+  auto& main_settings = settings->settings->GetMutableMainExecutorSettings();
+  main_settings.SetHintKernelBatchSize(hint_kernel_batch_size);
+  main_settings.SetAdvancedSettings(advanced_settings);
+  auto& vision_settings =
+      settings->settings->GetMutableVisionExecutorSettings();
+  if (vision_settings.has_value()) {
+    vision_settings->SetHintKernelBatchSize(hint_kernel_batch_size);
+  }
+  auto& audio_settings =
+      settings->settings->GetMutableAudioExecutorSettings();
+  if (audio_settings.has_value()) {
+    audio_settings->SetHintKernelBatchSize(hint_kernel_batch_size);
+  }
+  return kLiteRtLmStatusOk;
+}
+
 LiteRtLmStatusCode litert_lm_engine_create(
     const LiteRtLmEngineSettings* settings, LiteRtLmEngine** out_engine) {
   LITERT_LM_C_RETURN_IF_NULL(out_engine);

@@ -91,6 +91,8 @@ absl::StatusOr<Flux2ModelConfig> ResolveBonsaiFlux2Config(
     const lm::proto::Text2ImageMetadata& resolved_metadata,
     const OmniEngine::Settings& settings) {
   Flux2ModelConfig config;
+  config.gpu_context_low_priority = settings.gpu_context_low_priority;
+  config.hint_kernel_batch_size = settings.hint_kernel_batch_size;
   // Precedence: CLI flag > `EffectiveGpuPrecision(settings)` > merged
   // metadata proto > model default (textenc=fp16, vae=fp16, dit=fp32).
   const auto& model_type = resolved_metadata.image_gen_model_type();

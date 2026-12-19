@@ -797,3 +797,65 @@ cc_binary(
         "//conditions:default": [],
     }),
 )
+
+# Same LiteRT-LM C API as :litert-lm with the Omni C API linked into the same
+# shared library. Keep the standard target independent of Omni model code.
+cc_binary(
+    name = "litert-lm-omni",
+    srcs = [
+        "conversation.cc",
+        "decision_engine.cc",
+        "embedding_engine.cc",
+        "engine.cc",
+        "experimental.cc",
+        "model_info.cc",
+        "model_sync.cc",
+    ],
+    additional_linker_inputs = [":litert_lm_omni_c_api_linux.lds"],
+    copts = ["-fvisibility=hidden"],
+    features = ["-legacy_whole_archive"],
+    linkopts = select({
+        "@platforms//os:macos": [
+            "-Wl,-exported_symbol,_litert_lm_*",
+            "-Wl,-exported_symbol,_litert_omni_*",
+            "-Wl,-dead_strip",
+            "-Wl,-headerpad_max_install_names",
+        ],
+        "@platforms//os:ios": [
+            "-Wl,-exported_symbol,_litert_lm_*",
+            "-Wl,-exported_symbol,_litert_omni_*",
+            "-Wl,-dead_strip",
+            "-Wl,-headerpad_max_install_names",
+        ],
+        "@platforms//os:windows": [],
+        "//conditions:default": [
+            "-Wl,--no-undefined",
+            "-Wl,--gc-sections",
+            "-Wl,-Bsymbolic",
+            "-Wl,-rpath,$$ORIGIN",
+            "-Wl,-soname=liblitert-lm-omni.so",
+            "-Wl,--version-script=$(execpath :litert_lm_omni_c_api_linux.lds)",
+        ],
+    }) + select({
+        "//build_config:with_keep_symbols": [],
+        "//build_config:macos_with_keep_symbols": [],
+        "//build_config:ios_with_keep_symbols": [],
+        "@platforms//os:macos": ["-Wl,-x"],
+        "@platforms//os:ios": ["-Wl,-x"],
+        "@platforms//os:windows": [],
+        "//conditions:default": ["-Wl,--strip-all"],
+    }),
+    linkshared = 1,
+    deps = ENGINE_COMMON_DEPS + [
+        ":conversation_headers",
+        ":decision_engine_headers",
+        ":embedding_engine_headers",
+        ":engine_headers",
+        ":experimental_headers",
+        ":model_info_headers",
+        ":model_sync_headers",
+        "//c/omni:omni_c_api",
+        "//runtime/engine:engine_impl_selected",
+        "//sync:model_sync",
+    ],
+)
